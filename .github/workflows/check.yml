@@ -15,8 +15,10 @@ jobs:
       - run: pnpm lint && pnpm typecheck
       - run: pnpm test --coverage && pnpm build && node --import tsx infra/verify.ts local
       - run: node infra/config.cjs && docker compose up --build -d
-      - run: pnpm exec playwright install --with-deps chromium && pnpm e2e
-      - run: docker compose --profile full up -d --build --force-recreate && pnpm e2e
+      - run: docker compose exec -T commerce node --import tsx - < infra/mysql-check.cjs
+      - run: pnpm exec playwright install --with-deps chromium && PIZZA_STACK=base pnpm e2e
+      - run: docker compose --profile full up -d --build --force-recreate && PIZZA_STACK=full pnpm e2e
+      - run: docker compose --profile full exec -T log-worker node --import tsx - < infra/worker-check.cjs
       - if: failure()
         run: echo "Check failed. See failed step above." >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4

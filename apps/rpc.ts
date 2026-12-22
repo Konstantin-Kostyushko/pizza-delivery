@@ -15,7 +15,7 @@ export async function broker() {
 }
 export async function serve(name: string, handler: Handler) {
   const ch = await broker();
-  await ch.assertQueue(name, { durable: false, autoDelete: true });
+  await ch.assertQueue(name, { durable: true, autoDelete: true });
   await ch.prefetch(12);
   await ch.consume(name, async (m) => {
     if (!m) return;

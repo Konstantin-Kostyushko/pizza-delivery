@@ -1,5 +1,6 @@
 import { test, expect, Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+const output = process.env.CI ? "test-results/docker/" : "docs/demo/";
 const password = process.env.CI
   ? readFileSync(".env", "utf8").match(/^DEMO_PASSWORD=(.+)$/m)![1]
   : readFileSync(".local/e2e/password", "utf8");
@@ -27,7 +28,7 @@ test("customer orders, admin completes delivery", async ({
       width,
     );
     await p.screenshot({
-      path: "docs/demo/menu-" + width + ".png",
+      path: output + "menu-" + width + ".png",
       fullPage: true,
     });
   }
@@ -45,7 +46,7 @@ test("customer orders, admin completes delivery", async ({
   await p.getByText("Оформить заказ").click();
   await p.getByLabel("Адрес доставки").fill("Минск, улица Примерная, 1");
   await p.screenshot({
-    path: mobile ? "docs/demo/checkout-mobile.png" : "docs/demo/checkout.png",
+    path: mobile ? output + "checkout-mobile.png" : output + "checkout.png",
     fullPage: true,
   });
   await p.getByText("Подтвердить заказ").click();
@@ -61,7 +62,7 @@ test("customer orders, admin completes delivery", async ({
   await a.getByText("Отчёты").click();
   await expect(a.locator("td").first()).toBeVisible();
   await a.screenshot({
-    path: mobile ? "docs/demo/reports-mobile.png" : "docs/demo/reports.png",
+    path: mobile ? output + "reports-mobile.png" : output + "reports.png",
     fullPage: true,
   });
   await expect(p.locator(".current")).toContainText("Завершён", {

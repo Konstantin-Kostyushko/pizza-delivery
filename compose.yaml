@@ -1,5 +1,6 @@
 name: pizza
 x-app: &app
+  image: ${COMPOSE_PROJECT_NAME:-pizza}-runtime:local
   build: .
   env_file: .env
   environment: &env
@@ -15,7 +16,7 @@ services:
     environment:
       MYSQL_ROOT_PASSWORD: ${ROOT_PASSWORD:?}
       DB_PASSWORD: ${DB_PASSWORD:?}
-    volumes: [mysql:/var/lib/mysql, ./infra/init.sh:/docker-entrypoint-initdb.d/init.sh:ro]
+    volumes: [mysql:/var/lib/mysql, socket:/var/run/mysqld, ./infra/init.sh:/docker-entrypoint-initdb.d/init.sh:ro]
     healthcheck: {test: [CMD, mysqladmin, ping, -h, 127.0.0.1], interval: 3s, retries: 40}
   rabbit:
     image: rabbitmq:4-management
@@ -28,18 +29,19 @@ services:
   migrate:
     <<: *app
     command: [migrate]
+    volumes: [socket:/var/run/mysqld:ro]
     depends_on: {mysql: {condition: service_healthy}}
     restart: "no"
   seed:
     <<: *app
     command: [seed]
     depends_on: {migrate: {condition: service_completed_successfully}}
-    volumes: [media:/media]
+    volumes: [media:/media, socket:/var/run/mysqld:ro]
     restart: "no"
   web:
     build: {context: ., target: web}
     depends_on: {gateway: {condition: service_healthy}}
-    ports: ["127.0.0.1:8080:80"]
+    ports: ["127.0.0.1:${WEB_PORT:-8080}:80"]
   redis:
     image: redis:7-alpine
     profiles: [full]
@@ -70,16 +72,19 @@ services:
   identity:
     <<: *app
     command: [identity]
+    volumes: [socket:/var/run/mysqld:ro]
   commerce:
     <<: *app
     command: [commerce]
-    volumes: [media:/media]
+    volumes: [media:/media, socket:/var/run/mysqld:ro]
   log-worker:
     <<: *app
     command: [log-worker]
+    volumes: [socket:/var/run/mysqld:ro]
     profiles: [full]
   notifications:
     <<: *app
     command: [notifications]
+    volumes: [socket:/var/run/mysqld:ro]
     profiles: [full]
-volumes: {mysql: {}, rabbit: {}, media: {}, mongo: {}, elastic: {}}
+volumes: {socket: {}, mysql: {}, rabbit: {}, media: {}, mongo: {}, elastic: {}}

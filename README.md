@@ -28,14 +28,14 @@ Keep both browser profiles open. An active detail page polls every 10 seconds. E
 
 ## Container stack
 
-Requires Docker Engine with Compose v2 and Linux containers. Budget roughly 4 GB for the base profile and 8 GB or more for full. Both use port 8080, so stop the standalone demo first. The commands below are pending verification on Docker. Generate a development .env once. Keep it with the original volumes.
+Requires Docker Engine with Compose v2 and Linux containers. Budget roughly 4 GB for the base profile and 8 GB or more for full. The default web port is 8080. This Windows workspace uses [localhost:8081](http://localhost:8081) for Docker, with WEB_PORT=8081 and ORIGIN=http://localhost:8081 in .env. Keep the two demos in separate browser profiles since localhost cookies span ports. The stack was tested on Docker Engine 29.10.2 and Compose 5.8.1. Generate a development .env only on the first run in a clean clone. Keep it with the original volumes.
 
 ```sh
 node infra/config.cjs
 docker compose up --build
 ```
 
-Use DEMO_PASSWORD from .env for container accounts. To stop without deleting data and start the extended services, run
+Use DEMO_PASSWORD from .env for container accounts. In PowerShell, run `Select-String '^DEMO_PASSWORD=' .env`. MySQL uses a shared Unix socket volume. The gateway readiness check calls Identity and Commerce through RabbitMQ. To stop without deleting data and start the extended services, run
 
 ```sh
 docker compose down
@@ -57,6 +57,24 @@ docker compose exec commerce node --import tsx apps/start.ts dlq commerceEvents 
 ```
 
 See [architecture decisions](docs/ADR.md) and [OpenAPI](docs/openapi.json). For API clients send Origin, the session cookie and the X-CSRF-Token from login or GET /me. Checkout also requires an Idempotency-Key. Regenerate the API file with `pnpm run openapi`.
+
+## Docker verification on a disposable project
+
+For the isolated Windows project run these commands from PowerShell. Use the first report check only after initial seed and before any purchases. The tests create sample orders and accounts. Use a stack without real data.
+
+```powershell
+$env:CI = "1"
+$env:PIZZA_URL = "http://localhost:8081"
+Get-Content -Raw infra/mysql-check.cjs | docker compose exec -T commerce node --import tsx -
+$env:PIZZA_STACK = "base"
+pnpm e2e
+docker compose --profile full up -d --build --force-recreate
+$env:PIZZA_STACK = "full"
+pnpm e2e
+Get-Content -Raw infra/worker-check.cjs | docker compose --profile full exec -T log-worker node --import tsx -
+```
+
+The worker check requires an empty log dead-letter queue. It adds a synthetic log event and checks replay, duplicate handling, retention and the SQL adapter. The browser test for recording runs separately in standalone mode.
 
 ## Verification
 

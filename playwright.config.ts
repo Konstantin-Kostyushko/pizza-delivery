@@ -5,7 +5,7 @@ export default defineConfig({
   workers: 1,
   use: {
     baseURL: process.env.CI
-      ? "http://localhost:8080"
+      ? process.env.PIZZA_URL || "http://localhost:8080"
       : "http://127.0.0.1:18080",
     channel: process.platform === "win32" ? "chrome" : undefined,
   },

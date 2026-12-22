@@ -8,7 +8,7 @@ export const env = process.env,
   hash = (s: string) => createHash("sha256").update(s).digest("hex"),
   date = (ms = Date.now()) =>
     new Date(ms).toISOString().slice(0, 19).replace("T", " ");
-export const root = process.argv[1].endsWith("verify.ts")
+export const root = process.argv[1]?.endsWith("verify.ts")
   ? ".local/test-" + id()
   : env.PIZZA_TEST === "1"
     ? ".local/e2e"
@@ -59,7 +59,7 @@ export async function tx<T>(
     pools.set(
       db,
       mysql.createPool({
-        host: "mysql",
+        socketPath: "/var/run/mysqld/mysqld.sock",
         user: db,
         password: env.DB_PASSWORD,
         database: db,
