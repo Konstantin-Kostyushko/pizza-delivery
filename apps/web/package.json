@@ -1,1 +1,4 @@
-{"name":"@pizza/web","private":true}
+{
+  "name": "@pizza/web",
+  "private": true
+}

@@ -1,44 +1,62 @@
-import {test,expect,Page} from '@playwright/test'
-import {readFileSync} from 'node:fs'
-const password=process.env.CI?readFileSync('.env','utf8').match(/^DEMO_PASSWORD=(.+)$/m)![1]:readFileSync('.local/password','utf8')
-async function login(p:Page,role:string){
-await p.goto('/login')
-await p.getByLabel('Электронная почта').fill(role+'@pizza.test')
-await p.getByLabel(/Пароль/).fill(password)
-await p.getByText('Войти',{exact:true}).click()
-await expect(p).toHaveURL(new RegExp(role==='admin'?'/admin/orders':'/menu'))
+import { test, expect, Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+const password = process.env.CI
+  ? readFileSync(".env", "utf8").match(/^DEMO_PASSWORD=(.+)$/m)![1]
+  : readFileSync(".local/e2e/password", "utf8");
+async function login(p: Page, role: string) {
+  await p.goto("/login");
+  await p.getByLabel("Электронная почта").fill(role + "@pizza.test");
+  await p.getByLabel(/Пароль/).fill(password);
+  await p.getByText("Войти", { exact: true }).click();
+  await expect(p).toHaveURL(
+    new RegExp(role === "admin" ? "/admin/orders" : "/menu"),
+  );
 }
-test('customer orders, admin completes delivery',async({page:p,browser})=>{
-await login(p,'user')
-await expect(p.locator('article')).toHaveCount(8)
-for(const width of [360,768,1440]){
-await p.setViewportSize({width,height:960})
-await p.evaluate(()=>Promise.all(Array.from(document.images,img=>img.decode())))
-expect(await p.evaluate(()=>document.documentElement.scrollWidth)).toBe(width)
-await p.screenshot({path:'docs/demo/menu-'+width+'.png',fullPage:true})
-}
-await p.getByText('Добавить').first().click()
-await p.getByText(/Корзина · [1-9]/).click()
-if(await p.getByLabel('Промокод').count()===0)await p.waitForTimeout(300)
-if(await p.getByLabel('Промокод').count()){
-await p.getByLabel('Промокод').fill('PIZZA10')
-await p.getByText('Применить').click()
-await expect(p.getByText('Убрать PIZZA10')).toBeVisible()
-}
-await p.getByText('Оформить заказ').click()
-await p.getByLabel('Адрес доставки').fill('Минск, улица Примерная, 1')
-await p.screenshot({path:'docs/demo/checkout.png',fullPage:true})
-await p.getByText('Подтвердить заказ').click()
-await expect(p).toHaveURL(/orders\//)
-const number=p.url().split('/').pop()!.slice(0,8)
-const a=await browser.newPage()
-await login(a,'admin')
-await a.getByText('№ '+number,{exact:true}).click()
-for(const status of ['Подтверждён','Готовится','В пути','Завершён'])await a.getByRole('button',{name:status,exact:true}).click()
-await expect(a.locator('.current')).toContainText('Завершён')
-await a.getByText('Отчёты').click()
-await expect(a.locator('td').first()).toBeVisible()
-await a.screenshot({path:'docs/demo/reports.png',fullPage:true})
-await expect(p.locator('.current')).toContainText('Завершён',{timeout:14000})
-await a.close()
-})
+test("customer orders, admin completes delivery", async ({
+  page: p,
+  browser,
+}) => {
+  await login(p, "user");
+  await expect(p.locator("article")).toHaveCount(8);
+  for (const width of [360, 768, 1440]) {
+    await p.setViewportSize({ width, height: 960 });
+    await p.evaluate(() =>
+      Promise.all(Array.from(document.images, (img) => img.decode())),
+    );
+    expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBe(
+      width,
+    );
+    await p.screenshot({
+      path: "docs/demo/menu-" + width + ".png",
+      fullPage: true,
+    });
+  }
+  await p.getByText("Добавить").first().click();
+  await p.getByText(/Корзина · [1-9]/).click();
+  if ((await p.getByLabel("Промокод").count()) === 0)
+    await p.waitForTimeout(300);
+  if (await p.getByLabel("Промокод").count()) {
+    await p.getByLabel("Промокод").fill("PIZZA10");
+    await p.getByText("Применить").click();
+    await expect(p.getByText("Убрать PIZZA10")).toBeVisible();
+  }
+  await p.getByText("Оформить заказ").click();
+  await p.getByLabel("Адрес доставки").fill("Минск, улица Примерная, 1");
+  await p.screenshot({ path: "docs/demo/checkout.png", fullPage: true });
+  await p.getByText("Подтвердить заказ").click();
+  await expect(p).toHaveURL(/orders\//);
+  const number = p.url().split("/").pop()!.slice(0, 8);
+  const a = await browser.newPage();
+  await login(a, "admin");
+  await a.getByText("№ " + number, { exact: true }).click();
+  for (const status of ["Подтверждён", "Готовится", "В пути", "Завершён"])
+    await a.getByRole("button", { name: status, exact: true }).click();
+  await expect(a.locator(".current")).toContainText("Завершён");
+  await a.getByText("Отчёты").click();
+  await expect(a.locator("td").first()).toBeVisible();
+  await a.screenshot({ path: "docs/demo/reports.png", fullPage: true });
+  await expect(p.locator(".current")).toContainText("Завершён", {
+    timeout: 14000,
+  });
+  await a.close();
+});
