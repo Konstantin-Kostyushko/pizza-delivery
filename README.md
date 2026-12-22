@@ -1,0 +1,75 @@
+# Корочка · Pizza Delivery
+
+Русский старт для Windows. В подготовленной папке запустите `start.cmd` и откройте [localhost:8080](http://localhost:8080). Пароль выводится в консоли и хранится в `.local/password`. Вход покупателя через `user@pizza.test`, администратора через `admin@pizza.test`. Для одновременного входа откройте второе окно в режиме инкогнито. Промокод `PIZZA10` даёт скидку 10%.
+
+[Purchase recording](docs/demo/purchase.webm) · [Screenshots and walkthrough](docs/demo/README.md) · [Implementation status](docs/PROGRESS.md)
+
+![Menu](docs/demo/menu-1440.png)
+
+## Local demo
+
+Use Node 24.14.0 and pnpm 10.30.3 in a clean checkout. The prepared Windows workspace also has these tools under the ignored .tools directory. A Git checkout needs its own installation. Allow around 2 GB RAM for local development. Keep loopback ports 8080 and 3002 available. Estimates exclude the browser.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm build
+pnpm run local
+```
+
+Open [the login screen](http://localhost:8080/login). Use the exact localhost origin for form submissions. The server generates a shared random demo password on first start. Read it with `Get-Content .local/password` in PowerShell. Press Ctrl+C in the startup terminal to stop. SQLite and media persist in .local. Rebuild the client after editing it. This mode serializes database transactions and dispatches services in one process. It needs no network services. The Node SQLite experimental warning is expected.
+
+| Account | Walkthrough |
+| --- | --- |
+| user@pizza.test | Search the eight pizzas, add one, apply PIZZA10, choose delivery or pickup, select payment at receipt. |
+| admin@pizza.test | Select the order number, confirm it, start cooking, dispatch or mark ready and complete. View reports for the previous month. |
+| ivan@pizza.test, lev@pizza.test | Check order isolation in a separate session. |
+
+Keep both browser profiles open. An active detail page polls every 10 seconds. EXPIRED exercises promo rejection. All data is illustrative. No card numbers are requested. For the editor create a draft, upload an image, assign ingredients, then set the state to active.
+
+## Container stack
+
+Requires Docker Engine with Compose v2 and Linux containers. Budget roughly 4 GB for the base profile and 8 GB or more for full. Both use port 8080, so stop the standalone demo first. The commands below are pending verification on Docker. Generate a development .env once. Keep it with the original volumes.
+
+```sh
+node infra/config.cjs
+docker compose up --build
+```
+
+Use DEMO_PASSWORD from .env for container accounts. To stop without deleting data and start the extended services, run
+
+```sh
+docker compose down
+docker compose --profile full up --build --force-recreate
+```
+
+The full profile uses [Mailpit](http://localhost:8025) for captured messages. Leave Telegram settings absent. The mail adapter always targets the test SMTP service. Stop the full stack with `docker compose --profile full down`. Avoid volume deletion if you want to keep orders. Do not expose this development environment publicly.
+
+## Services
+
+React and TanStack Query use a same-origin NestJS gateway. The gateway resolves sessions via Identity. RabbitMQ carries JSON commands to Identity and Commerce. The gateway forwards uploads directly to Commerce over the internal network. Commerce owns checkout, the menu, media and [SQL reports](apps/commerce/reports.ts). [Schemas](infra/) are applied by the migrate container. A second one-shot container seeds demo data.
+
+The full profile adds Redis, Elasticsearch, notifications and log processing. Change LOG_DRIVER to mysql to select SQL logging. With the full profile running, use these commands to rebuild the index, inspect a dead-letter queue and replay one message respectively.
+
+```sh
+docker compose exec commerce node --import tsx apps/start.ts reindex
+docker compose exec commerce node --import tsx apps/start.ts dlq commerceEvents
+docker compose exec commerce node --import tsx apps/start.ts dlq commerceEvents replay
+```
+
+See [architecture decisions](docs/ADR.md) and [OpenAPI](docs/openapi.json). For API clients send Origin, the session cookie and the X-CSRF-Token from login or GET /me. Checkout also requires an Idempotency-Key. Regenerate the API file with `pnpm run openapi`.
+
+## Verification
+
+```sh
+pnpm lint
+pnpm typecheck
+pnpm test --coverage
+pnpm run verify
+pnpm build
+pnpm e2e
+```
+
+The formatting check uses Prettier. Jest covers money, quantities, promo windows, status rules and calendar boundaries. The verification script creates a fresh isolated database and exercises seed replay, both reports, interrupted media deletion and recovery. Playwright starts its own local server on ports 18080 and 13002. Windows tests use installed Google Chrome. On Linux run `pnpm exec playwright install --with-deps chromium` first. The opt-in recording uses Playwright FFmpeg and PIZZA_VIDEO=1. In GitHub Actions CI the tests target a disposable Compose deployment. No remote workflow results have been verified.
+
+![Checkout](docs/demo/checkout.png)
+![Reports](docs/demo/reports.png)
