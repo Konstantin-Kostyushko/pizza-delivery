@@ -1,3 +1,4 @@
+import {orders} from './orders'
 import {tx,insert,id,date,event,Query,Row} from '../db'
 import {RequestData,check} from '../../packages/contracts'
 import {page,dbError} from '../common'
@@ -10,6 +11,7 @@ const [table,pid,sub]=path.replace(/^admin\//,'').split('/')
 if(table==='pizzas'&&method==='DELETE')return change(pid).catch(dbError)
 return tx('commerce',async q=>{
 if(path==='ready')return q('select 1')
+if(['orders','users','cart','anonymize'].includes(table))return orders(q,r)
 check(['pizzas','ingredients','promotions','locations'].includes(table),404)
 const pizza=table==='pizzas'
 if(method==='GET'){
