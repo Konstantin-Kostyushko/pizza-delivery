@@ -4,6 +4,7 @@ import {seed} from './seed'
 import {serve,client,Handler} from './rpc'
 async function main(){
 const service=process.argv[2]
+if(service==='reindex'){await (await import('./commerce/search')).reindex();process.exit(0)}
 if(service==='dlq'){await (await import('./events')).replay(process.argv[3],process.argv[4]==='replay');process.exit(0)}
 if(local||service==='migrate')await migrate()
 if(local||service==='seed')await seed()

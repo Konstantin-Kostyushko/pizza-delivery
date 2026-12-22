@@ -1,3 +1,4 @@
+import {search,connect,cached} from './search'
 import {schedule} from './archive'
 import {reports} from './reports'
 import {orders} from './orders'
@@ -5,7 +6,7 @@ import {tx,insert,id,date,event,Query,Row} from '../db'
 import {RequestData,check} from '../../packages/contracts'
 import {page,dbError} from '../common'
 import {initMedia,change} from './images'
-export async function setup(){schedule();await initMedia()}
+export async function setup(){schedule();void connect();await initMedia()}
 export async function commerce(r:RequestData):Promise<any>{
 const {method,path,query,body:b,traceId}=r
 const admin=path.startsWith('admin/')
@@ -26,12 +27,15 @@ p.ingredients=await q('select i.* from ingredients i join pizza_ingredients j on
 return p
 }
 const like='%'+(query.q||'')+'%'
-const result=await page(q,query,table+' where '+where+(query.q?' and (name like ? or description like ?)':''),query.q?[like,like]:[])
+const ids=query.q&&!admin?await search(table,query.q):null
+const filter=ids?ids.length?' and id in ('+ids.map(()=>'?').join(',')+')':' and 1=0':query.q?' and (name like ? or description like ?)':''
+const load=()=>page(q,query,table+' where '+where+filter,ids??(query.q?[like,like]:[]))
+const result=pizza&&!admin&&!query.q?await cached(JSON.stringify([query,await q('select id,version,state from pizzas order by id')]),load):await load()
 if(pizza&&result.items.length){
 const rows=await q('select i.name,i.id,j.pizzaId from ingredients i join pizza_ingredients j on i.id=j.ingredientId where j.pizzaId in ('+result.items.map(()=>'?').join(',')+')',...result.items.map(p=>p.id))
 for(const p of result.items)p.ingredients=rows.filter(i=>i.pizzaId===p.id)
 }
-return result
+return {...result,degraded:!!query.q&&!ids}
 }
 const uid=pid||id()
 const [old]=pid?await q('select * from '+table+' where id=? FOR UPDATE',uid):[]
