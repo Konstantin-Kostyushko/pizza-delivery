@@ -4,6 +4,8 @@
   "packageManager": "pnpm@10.30.3",
   "scripts": {
     "local": "tsx apps/start.ts local",
+    "verify": "tsx infra/verify.ts local",
+    "openapi": "tsx infra/openapi.ts",
     "build": "vite build apps/web",
     "typecheck": "tsc --noEmit",
     "test": "jest --runInBand",
@@ -49,6 +51,14 @@
   },
   "jest": {
     "preset": "ts-jest",
+    "roots": [
+      "<rootDir>/apps"
+    ],
+    "coverageThreshold": {
+      "./apps/commerce/cart.ts": {
+        "branches": 90
+      }
+    },
     "testMatch": [
       "**/apps/**/*.spec.ts"
     ]

@@ -27,6 +27,22 @@ export async function serve(name: string, handler: Handler) {
         throw new Failure(504, "Время ожидания истекло");
       response = { result: await handler(data) };
     } catch (e: any) {
+      if (!(e instanceof Failure)) {
+        const critical = {
+          eventId: id(),
+          type: "system.critical.v1",
+          version: 1,
+          occurredAt: new Date(),
+          traceId: data.traceId,
+          payload: { service: name },
+        };
+        ch.publish(
+          "pizza.events",
+          critical.type,
+          Buffer.from(JSON.stringify(critical)),
+          { persistent: true },
+        );
+      }
       response = {
         error:
           e instanceof Failure

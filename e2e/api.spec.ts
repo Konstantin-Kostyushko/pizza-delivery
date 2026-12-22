@@ -75,6 +75,26 @@ test("ownership, cart mutations, rollback, parallel checkout and revocation", as
   await send("orders", "POST", { ...b, comment: "изменение" }, 409, key);
   await send("orders", "POST", b, 409, randomUUID());
   expect((await send("orders")).total).toBe(1);
+  await add();
+  const fresh = await send("cart");
+  const responses = await Promise.all(
+    [randomUUID(), randomUUID()].map((k) =>
+      request.post("/api/v1/orders", {
+        data: {
+          ...b,
+          cartVersion: fresh.version,
+          expectedTotalMinor: fresh.totalMinor,
+        },
+        headers: {
+          Origin: baseURL!,
+          "x-csrf-token": csrf,
+          "Idempotency-Key": k,
+        },
+      }),
+    ),
+  );
+  expect(responses.map((res) => res.status()).sort()).toEqual([201, 409]);
+  expect((await send("orders")).total).toBe(2);
   const other = await playwright.request.newContext({ baseURL });
   const demo = process.env.CI
     ? readFileSync(".env", "utf8").match(/^DEMO_PASSWORD=(.+)$/m)![1]

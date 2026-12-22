@@ -13,10 +13,10 @@ jobs:
         with: {node-version: 24.14.0, cache: pnpm}
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint && pnpm typecheck
-      - run: pnpm test --coverage && pnpm build
+      - run: pnpm test --coverage && pnpm build && node --import tsx infra/verify.ts local
       - run: node infra/config.cjs && docker compose up --build -d
       - run: pnpm exec playwright install --with-deps chromium && pnpm e2e
-      - run: docker compose --profile full up -d --build && pnpm e2e
+      - run: docker compose --profile full up -d --build --force-recreate && pnpm e2e
       - if: failure()
         run: echo "Check failed. See failed step above." >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4

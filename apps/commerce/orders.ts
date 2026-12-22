@@ -1,10 +1,15 @@
 import { cached } from "./search";
 import { check, RequestData, next } from "../../packages/contracts";
-import { Query, Row, id, date, hash, insert, event } from "../db";
+import { Query, Row, id, date, hash, insert, event, local } from "../db";
 import { page } from "../common";
 import { quantity, validPromo, totals } from "./cart";
 export async function lock(q: Query, uid: string) {
-  await q("INSERT IGNORE INTO carts(userId) VALUES (?)", uid);
+  await q(
+    local
+      ? "INSERT IGNORE INTO carts(userId) VALUES (?)"
+      : "INSERT INTO carts(userId) VALUES (?) ON DUPLICATE KEY UPDATE userId=userId",
+    uid,
+  );
   return (await q("select * from carts where userId=? FOR UPDATE", uid))[0];
 }
 export async function anonymize(q: Query, uid: string) {
