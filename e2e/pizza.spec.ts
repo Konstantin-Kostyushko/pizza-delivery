@@ -31,6 +31,8 @@ test("customer orders, admin completes delivery", async ({
       fullPage: true,
     });
   }
+  const mobile = !!process.env.PIZZA_MOBILE;
+  if (mobile) await p.setViewportSize({ width: 360, height: 800 });
   await p.getByText("Добавить").first().click();
   await p.getByText(/Корзина · [1-9]/).click();
   if ((await p.getByLabel("Промокод").count()) === 0)
@@ -42,11 +44,15 @@ test("customer orders, admin completes delivery", async ({
   }
   await p.getByText("Оформить заказ").click();
   await p.getByLabel("Адрес доставки").fill("Минск, улица Примерная, 1");
-  await p.screenshot({ path: "docs/demo/checkout.png", fullPage: true });
+  await p.screenshot({
+    path: mobile ? "docs/demo/checkout-mobile.png" : "docs/demo/checkout.png",
+    fullPage: true,
+  });
   await p.getByText("Подтвердить заказ").click();
   await expect(p).toHaveURL(/orders\//);
   const number = p.url().split("/").pop()!.slice(0, 8);
   const a = await browser.newPage();
+  if (mobile) await a.setViewportSize({ width: 360, height: 800 });
   await login(a, "admin");
   await a.getByText("№ " + number, { exact: true }).click();
   for (const status of ["Подтверждён", "Готовится", "В пути", "Завершён"])
@@ -54,9 +60,17 @@ test("customer orders, admin completes delivery", async ({
   await expect(a.locator(".current")).toContainText("Завершён");
   await a.getByText("Отчёты").click();
   await expect(a.locator("td").first()).toBeVisible();
-  await a.screenshot({ path: "docs/demo/reports.png", fullPage: true });
+  await a.screenshot({
+    path: mobile ? "docs/demo/reports-mobile.png" : "docs/demo/reports.png",
+    fullPage: true,
+  });
   await expect(p.locator(".current")).toContainText("Завершён", {
     timeout: 14000,
   });
+  if (mobile)
+    for (const page of [a, p])
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBe(360);
   await a.close();
 });

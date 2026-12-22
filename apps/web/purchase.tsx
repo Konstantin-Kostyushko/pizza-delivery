@@ -166,7 +166,10 @@ export function Purchase({ cart: c, pathname: path, run, busy, user }: any) {
             {!checkout && (
               <button onClick={() => update(p.quantity - 1)}>−</button>
             )}
-            {p.quantity}
+            <span>
+              {p.quantity}
+              {checkout ? " шт." : ""}
+            </span>
             {!checkout && (
               <button
                 disabled={p.quantity === 99}
@@ -175,7 +178,7 @@ export function Purchase({ cart: c, pathname: path, run, busy, user }: any) {
                 +
               </button>
             )}
-            {money(p.priceMinor * p.quantity)}
+            <span>{money(p.priceMinor * p.quantity)}</span>
             {!checkout && (
               <button className="light" onClick={() => update(0)}>
                 Удалить
