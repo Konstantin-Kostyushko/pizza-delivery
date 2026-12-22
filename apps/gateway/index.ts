@@ -66,6 +66,6 @@ res.status(err.status).json({code:err.code,message:err.message,traceId})
 })
 server.use(((err,req,res,next)=>res.status(err.status||400).json({traceId:id(),code:'BODY',message:'Проверьте размер и формат запроса'})) as express.ErrorRequestHandler)
 if(local){server.use(express.static('apps/web/dist'));server.use((_req,res)=>res.sendFile(resolve('apps/web/dist/index.html')))}
-express().get('/ready',async(_,res)=>{try{for(const s of ['identity','commerce'])await call(s,{method:'GET',path:'ready',body:{},query:{},traceId:id()});res.send('ok')}catch{res.sendStatus(503)}}).listen(3002,local?'127.0.0.1':'0.0.0.0')
-await app.listen(local?8080:3000,local?'127.0.0.1':'0.0.0.0')
+express().get('/ready',async(_,res)=>{try{for(const s of ['identity','commerce'])await call(s,{method:'GET',path:'ready',body:{},query:{},traceId:id()});res.send('ok')}catch{res.sendStatus(503)}}).listen(Number(env.READY_PORT||3002),local?'127.0.0.1':'0.0.0.0')
+await app.listen(local?Number(env.PORT||8080):3000,local?'127.0.0.1':'0.0.0.0')
 }

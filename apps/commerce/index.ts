@@ -1,10 +1,11 @@
+import {schedule} from './archive'
 import {reports} from './reports'
 import {orders} from './orders'
 import {tx,insert,id,date,event,Query,Row} from '../db'
 import {RequestData,check} from '../../packages/contracts'
 import {page,dbError} from '../common'
 import {initMedia,change} from './images'
-export async function setup(){await initMedia()}
+export async function setup(){schedule();await initMedia()}
 export async function commerce(r:RequestData):Promise<any>{
 const {method,path,query,body:b,traceId}=r
 const admin=path.startsWith('admin/')
