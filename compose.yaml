@@ -1,0 +1,80 @@
+name: pizza
+x-app: &app
+  build: .
+  env_file: .env
+  environment: &env
+    NODE_ENV: development
+    FULL: ${COMPOSE_PROFILES:-}
+  restart: on-failure:5
+  depends_on: &ready
+    rabbit: {condition: service_healthy}
+    seed: {condition: service_completed_successfully}
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${ROOT_PASSWORD:?}
+      DB_PASSWORD: ${DB_PASSWORD:?}
+    volumes: [mysql:/var/lib/mysql, ./infra/init.sh:/docker-entrypoint-initdb.d/init.sh:ro]
+    healthcheck: {test: [CMD, mysqladmin, ping, -h, 127.0.0.1], interval: 3s, retries: 40}
+  rabbit:
+    image: rabbitmq:4-management
+    hostname: rabbit
+    environment:
+      RABBITMQ_DEFAULT_USER: pizza
+      RABBITMQ_DEFAULT_PASS: ${MQ_PASSWORD:?}
+    volumes: [rabbit:/var/lib/rabbitmq]
+    healthcheck: {test: [CMD, rabbitmq-diagnostics, -q, ping], interval: 5s, retries: 30}
+  migrate:
+    <<: *app
+    command: [migrate]
+    depends_on: {mysql: {condition: service_healthy}}
+    restart: "no"
+  seed:
+    <<: *app
+    command: [seed]
+    depends_on: {migrate: {condition: service_completed_successfully}}
+    volumes: [media:/media]
+    restart: "no"
+  web:
+    build: {context: ., target: web}
+    depends_on: [gateway]
+    ports: ["127.0.0.1:8080:80"]
+  redis:
+    image: redis:7-alpine
+    profiles: [full]
+  elastic:
+    image: elasticsearch:8.17.3
+    profiles: [full]
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+    volumes: [elastic:/usr/share/elasticsearch/data]
+  mongo:
+    image: mongo:8
+    profiles: [full]
+    volumes: [mongo:/data/db]
+  mailpit:
+    image: axllent/mailpit
+    profiles: [full]
+    ports: ["127.0.0.1:8025:8025"]
+  gateway:
+    <<: *app
+    command: [gateway]
+  identity:
+    <<: *app
+    command: [identity]
+  commerce:
+    <<: *app
+    command: [commerce]
+    volumes: [media:/media]
+  log-worker:
+    <<: *app
+    command: [log-worker]
+    profiles: [full]
+  notifications:
+    <<: *app
+    command: [notifications]
+    profiles: [full]
+volumes: {mysql: {}, rabbit: {}, media: {}, mongo: {}, elastic: {}}

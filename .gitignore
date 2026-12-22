@@ -1,0 +1,9 @@
+.tools/
+.env
+node_modules/
+dist/
+.local/
+coverage/
+test-results/
+*.log
+.pnpm-store/

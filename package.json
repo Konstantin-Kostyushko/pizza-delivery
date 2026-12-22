@@ -1,0 +1,56 @@
+{
+  "name": "pizza-delivery",
+  "private": true,
+  "packageManager": "pnpm@10.30.3",
+  "scripts": {
+    "local": "tsx apps/start.ts local",
+    "build": "vite build apps/web",
+    "typecheck": "tsc --noEmit",
+    "test": "jest --runInBand",
+    "lint": "prettier --check apps packages",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "@nestjs/common": "11",
+    "@nestjs/core": "11",
+    "@nestjs/platform-express": "11",
+    "express": "5",
+    "express-rate-limit": "8",
+    "reflect-metadata": "0.2",
+    "rxjs": "7",
+    "amqplib": "0.10",
+    "mysql2": "3",
+    "mongodb": "6",
+    "ioredis": "5",
+    "nodemailer": "7",
+    "argon2": "0.44",
+    "sharp": "0.34",
+    "zod": "4",
+    "react": "19",
+    "react-dom": "19",
+    "react-router-dom": "7",
+    "@tanstack/react-query": "5",
+    "vite": "7",
+    "tsx": "4"
+  },
+  "devDependencies": {
+    "typescript": "5.9",
+    "jest": "30",
+    "ts-jest": "29",
+    "prettier": "3",
+    "@types/node": "24",
+    "@types/amqplib": "0.10",
+    "@types/nodemailer": "7",
+    "@types/express": "5",
+    "@types/react": "19",
+    "@types/react-dom": "19",
+    "@types/jest": "30",
+    "@playwright/test": "1.58"
+  },
+  "jest": {
+    "preset": "ts-jest",
+    "testMatch": [
+      "**/*.spec.ts"
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+.git
+.tools
+.local
+node_modules
+.env
+**/dist
+*.log
+coverage
+docs
