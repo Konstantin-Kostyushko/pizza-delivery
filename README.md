@@ -17,7 +17,21 @@ A customer submits an order but loses the connection before the response arrives
 | Review the SQL behind the admin dashboard | [Commerce reports](apps/commerce/reports.ts) |
 | Check implementation details and test commands | [Project status](docs/PROGRESS.md) · [Verification](#verification) |
 
-### Быстрый старт для Windows
+## Quick start on Linux
+
+Use Node.js 24.14.0 and pnpm 10.30.3. Start with a fresh checkout on Linux so native dependencies are installed for the correct platform. Keep ports 8080 and 3002 free.
+
+~~~sh
+git clone https://github.com/Konstantin-Kostyushko/pizza-delivery.git
+cd pizza-delivery
+sh start.sh
+~~~
+
+The [launcher](start.sh) installs dependencies from the lockfile, builds the UI, initializes SQLite and starts the local server. No Docker or executable bit is required. Once the server is ready, open [the login screen](http://localhost:8080/login). In a second terminal, run `cat .local/password` from the project root. Sign in as `user@pizza.test` or `admin@pizza.test`. Stop with Ctrl+C.
+
+For the [Docker Compose stack](#container-stack), use the commands below instead. Read the container password with `grep '^DEMO_PASSWORD=' .env`. For local browser tests on Linux, install Chromium with `pnpm exec playwright install chromium` before running `pnpm e2e`.
+
+## Быстрый старт для Windows
 
 В подготовленной папке запустите `start.cmd` и откройте [localhost:8080](http://localhost:8080). Пароль выводится в консоли и хранится в `.local/password`. Вход покупателя через `user@pizza.test`, администратора через `admin@pizza.test`. Для одновременного входа откройте второе окно в режиме инкогнито. Промокод `PIZZA10` даёт скидку 10%. Для чистого клона используйте команды ниже.
 
