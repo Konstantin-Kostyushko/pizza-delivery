@@ -1,10 +1,25 @@
 # Корочка · Pizza Delivery
 
-Русский старт для Windows. В подготовленной папке запустите `start.cmd` и откройте [localhost:8080](http://localhost:8080). Пароль выводится в консоли и хранится в `.local/password`. Вход покупателя через `user@pizza.test`, администратора через `admin@pizza.test`. Для одновременного входа откройте второе окно в режиме инкогнито. Промокод `PIZZA10` даёт скидку 10%.
+A React storefront and admin dashboard backed by NestJS services. Customers apply promo codes, choose pickup or delivery and track their orders. Staff manage the menu, update order status and review sales.
 
-[Purchase recording](docs/demo/purchase.webm) · [Screenshots and walkthrough](docs/demo/README.md) · [Implementation status](docs/PROGRESS.md)
+[Purchase demo](docs/demo/purchase.webm) · [Mobile checkout](docs/demo/checkout-mobile.png) · [Sales reports](docs/demo/reports.png) · [OpenAPI](docs/openapi.json) · [Architecture decisions](docs/ADR.md)
 
-![Menu](docs/demo/menu-1440.png)
+![Pizza menu and shopping cart](docs/demo/menu-1440.png)
+
+## What happens if checkout times out?
+
+A customer submits an order but loses the connection before the response arrives. On retry, Commerce locks the cart and checks the customer's request key **before** reading the cart contents. An identical request returns the saved result, even if the cart is now empty. Reusing the key with different order details produces a conflict.
+
+| Explore | Start here |
+| --- | --- |
+| Place an order and follow it as an administrator | [Local demo](#local-demo) · [Walkthrough in Russian](docs/demo/README.md) |
+| Trace a request through the gateway, RabbitMQ, Identity and Commerce | [Container stack](#container-stack) · [Services](#services) |
+| Review the SQL behind the admin dashboard | [Commerce reports](apps/commerce/reports.ts) |
+| Check implementation details and test commands | [Project status](docs/PROGRESS.md) · [Verification](#verification) |
+
+### Быстрый старт для Windows
+
+В подготовленной папке запустите `start.cmd` и откройте [localhost:8080](http://localhost:8080). Пароль выводится в консоли и хранится в `.local/password`. Вход покупателя через `user@pizza.test`, администратора через `admin@pizza.test`. Для одновременного входа откройте второе окно в режиме инкогнито. Промокод `PIZZA10` даёт скидку 10%. Для чистого клона используйте команды ниже.
 
 ## Local demo
 
